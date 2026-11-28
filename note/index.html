@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5efe3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="형광펜 서재">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>형광펜 서재</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<style>
+:root{
+  --paper:#f5efe3; --paper2:#ebe3d2; --card:#fffdf8; --ink:#2b2621; --ink2:#6f665c; --ink3:#a79d90;
+  --line:#e0d6c4; --hl:#ffe45c; --hl-deep:#f2c500; --accent:#2f4a3b;
+  --hl-yellow:#ffe45c; --hl-green:#b5f28c; --hl-pink:#ffb3d1; --hl-blue:#a9dcff; --hl-orange:#ffc98a; --hl-purple:#d9c2ff;
+  --serif:'Noto Serif KR',serif; --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:Pretendard,-apple-system,system-ui,sans-serif;font-size:16px}
+body{min-height:100dvh;overscroll-behavior-y:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit}
+.hidden{display:none!important}
+.mk{background:linear-gradient(transparent 52%,var(--c,var(--hl)) 52%,var(--c,var(--hl)) 92%,transparent 92%);padding:0 .1em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+
+/* ---------- layout ---------- */
+#app{max-width:760px;margin:0 auto;padding:calc(var(--safe-t) + 18px) 18px calc(120px + var(--safe-b))}
+.topbar{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:6px 0 22px}
+.brand h1{font-family:var(--serif);font-size:28px;font-weight:700;margin:0;letter-spacing:-.5px}
+.brand p{margin:6px 0 0;color:var(--ink2);font-size:14px}
+.icon-btn{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--line)}
+.icon-btn svg{width:20px;height:20px}
+
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:22px 16px}
+.book{text-align:left;display:flex;flex-direction:column;gap:9px}
+.cover{position:relative;aspect-ratio:3/4;border-radius:4px 10px 10px 4px;overflow:hidden;background:var(--paper2);box-shadow:0 1px 0 rgba(0,0,0,.05),0 10px 22px -12px rgba(60,40,20,.45),inset 6px 0 8px -6px rgba(0,0,0,.25)}
+.cover img{width:100%;height:100%;object-fit:cover;display:block}
+.cover::after{content:"";position:absolute;inset:0 auto 0 0;width:7px;background:linear-gradient(90deg,rgba(0,0,0,.18),rgba(255,255,255,.12),transparent)}
+.cover .badge{position:absolute;right:8px;bottom:8px;background:var(--hl);color:var(--ink);font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.cover .noimg{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--serif);color:var(--ink2);padding:12px;text-align:center}
+.book .t{font-weight:700;font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.book .a{font-size:13px;color:var(--ink2);margin-top:-5px}
+
+.empty{text-align:center;padding:70px 20px;color:var(--ink2);line-height:1.7}
+.empty .big{font-family:var(--serif);font-size:21px;color:var(--ink);margin-bottom:10px}
+.empty .arrow{font-size:30px;margin-top:22px;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(8px)}}
+
+/* ---------- dock ---------- */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:0 18px calc(14px + var(--safe-b));pointer-events:none}
+.dock-in{max-width:520px;margin:0 auto;height:72px;border-radius:26px;background:rgba(255,253,248,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:0 12px 30px -14px rgba(60,40,20,.5);display:grid;grid-template-columns:1fr 96px 1fr;align-items:center;pointer-events:auto}
+.dock-tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--ink3);font-weight:600;padding:8px}
+.dock-tab svg{width:22px;height:22px}
+.dock-tab.on{color:var(--ink)}
+.cam-btn{justify-self:center;width:76px;height:76px;margin-top:-34px;border-radius:50%;background:var(--ink);display:grid;place-items:center;box-shadow:0 10px 22px -6px rgba(0,0,0,.45),0 0 0 6px var(--paper);transition:transform .15s}
+.cam-btn:active{transform:scale(.94)}
+.cam-btn svg{width:32px;height:32px;color:var(--hl)}
+
+/* ---------- book detail ---------- */
+.back{display:inline-flex;align-items:center;gap:4px;color:var(--ink2);font-weight:600;margin-bottom:14px;padding:6px 0}
+.hero{display:flex;gap:18px;align-items:flex-end;margin-bottom:22px}
+.hero .cover{width:118px;flex:none}
+.hero-info{flex:1;min-width:0}
+.hero-info input{display:block;width:100%;border:0;background:transparent;border-bottom:1px dashed transparent;padding:2px 0;outline:none}
+.hero-info input:focus{border-bottom-color:var(--ink3)}
+.hero-info .ti{font-family:var(--serif);font-size:23px;font-weight:700;line-height:1.3}
+.hero-info .au{color:var(--ink2);margin-top:4px}
+.stats{display:flex;gap:14px;margin-top:12px;font-size:13px;color:var(--ink2)}
+.stats b{color:var(--ink);font-size:16px;margin-right:2px}
+.tabs{display:flex;gap:6px;background:var(--paper2);padding:4px;border-radius:14px;margin-bottom:18px;position:sticky;top:calc(var(--safe-t) + 6px);z-index:5}
+.tabs button{flex:1;padding:10px 6px;border-radius:11px;font-weight:700;font-size:14px;color:var(--ink2)}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+
+.quote{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 18px 12px;margin-bottom:12px}
+.quote .q{font-family:var(--serif);font-size:16.5px;line-height:1.85;word-break:keep-all;white-space:pre-wrap}
+.quote .meta{display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:12px;color:var(--ink3)}
+.quote .memo{margin-top:10px;padding:10px 12px;background:var(--paper);border-radius:10px;font-size:14px;color:var(--ink2);line-height:1.6;white-space:pre-wrap}
+.quote .acts{display:flex;gap:2px}
+.quote .acts button{padding:6px 8px;border-radius:8px;color:var(--ink2);font-size:12.5px;font-weight:600}
+.quote .acts button:active{background:var(--paper2)}
+.quote .from{font-size:12px;color:var(--ink3);margin-top:4px}
+
+.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.pg{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-align:left}
+.pg img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:var(--paper2)}
+.pg div{padding:9px 11px;font-size:12.5px;color:var(--ink2)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:13px 18px;border-radius:14px;font-weight:700;background:var(--card);border:1px solid var(--line)}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.hl{background:var(--hl);border-color:var(--hl-deep)}
+.btn.block{width:100%}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.muted{color:var(--ink2);font-size:14px;line-height:1.6}
+.small{font-size:12.5px;color:var(--ink3)}
+.field{display:block;margin-bottom:14px}
+.field span{display:block;font-size:13px;font-weight:700;color:var(--ink2);margin-bottom:6px}
+.field input,.field textarea,.field select{width:100%;padding:12px 13px;border-radius:12px;border:1px solid var(--line);background:var(--card);outline:none}
+.field textarea{resize:vertical;min-height:90px;line-height:1.6}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13.5px;font-weight:600;color:var(--ink2)}
+.seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+.essay-box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.essay-text{width:100%;min-height:360px;border:0;outline:none;background:transparent;font-family:var(--serif);font-size:16px;line-height:1.95;resize:vertical;word-break:keep-all}
+.progress-note{display:flex;align-items:center;gap:10px;padding:14px;border-radius:14px;background:var(--paper2);font-size:14px;margin:12px 0}
+.meter{height:8px;border-radius:99px;background:var(--paper2);overflow:hidden;margin:10px 0 4px}
+.meter i{display:block;height:100%;background:var(--hl-deep);border-radius:99px;transition:width .3s}
+
+/* ---------- sheets / modal ---------- */
+.sheet{position:fixed;inset:0;z-index:40;background:var(--paper);overflow:auto;padding:calc(var(--safe-t) + 14px) 18px calc(30px + var(--safe-b))}
+.sheet-in{max-width:760px;margin:0 auto}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:8px}
+.sheet-head h2{font-size:18px;margin:0}
+.modal-bg{position:fixed;inset:0;z-index:60;background:rgba(30,24,18,.45);display:flex;align-items:flex-end;justify-content:center}
+.modal{width:100%;max-width:560px;max-height:90dvh;overflow:auto;background:var(--paper);border-radius:24px 24px 0 0;padding:22px 20px calc(22px + var(--safe-b))}
+@media(min-width:700px){.modal-bg{align-items:center}.modal{border-radius:24px}}
+.modal h3{margin:0 0 14px;font-size:18px}
+
+/* review */
+.rv-img{position:relative;border-radius:12px;overflow:hidden;background:#000;user-select:none;-webkit-user-select:none}
+.rv-img img{width:100%;display:block}
+.wb{position:absolute;border-radius:3px;outline:1px dashed rgba(47,74,59,.28)}
+.wb.on{outline:2px solid #e0a800;background:rgba(255,215,0,.28)}
+.legend{display:flex;gap:12px;font-size:12.5px;color:var(--ink2);margin:10px 0 18px;align-items:center;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.seg-item{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c,var(--hl));border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.seg-item textarea{width:100%;border:0;outline:none;background:transparent;font-family:var(--serif);font-size:15.5px;line-height:1.75;resize:vertical;min-height:54px}
+.seg-item .small{display:flex;justify-content:space-between}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px}
+details summary{font-weight:700;font-size:14px;cursor:pointer}
+details textarea{width:100%;min-height:180px;margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--paper);line-height:1.6;font-size:14px}
+
+/* processing */
+.busy{position:fixed;inset:0;z-index:70;background:rgba(245,239,227,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center}
+.busy .pen{width:120px;height:14px;border-radius:4px;background:var(--paper2);overflow:hidden;margin:22px 0 12px}
+.busy .pen i{display:block;height:100%;background:var(--hl);width:0;transition:width .25s}
+.busy h4{font-family:var(--serif);font-size:20px;margin:0}
+
+/* ---------- camera ---------- */
+.cam{position:fixed;inset:0;z-index:50;background:#000;color:#fff;overflow:hidden}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam-frame{position:absolute;border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.42);pointer-events:none;transition:all .25s}
+.cam-frame::before,.cam-frame::after{content:"";position:absolute;inset:-2px;border:2px solid var(--hl);border-radius:12px;clip-path:polygon(0 0,22% 0,22% 3px,3px 3px,3px 22%,0 22%,0 78%,3px 78%,3px calc(100% - 3px),22% calc(100% - 3px),22% 100%,78% 100%,78% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 78%,100% 78%,100% 22%,calc(100% - 3px) 22%,calc(100% - 3px) 3px,78% 3px,78% 0,100% 0,100% 100%,0 100%)}
+.cam-frame::after{display:none}
+.cam-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+.cam-flash.go{opacity:.85;transition:none}
+.cam-top{position:absolute;top:0;left:0;right:0;padding:calc(var(--safe-t) + 12px) 14px 10px;display:flex;align-items:center;gap:10px;background:linear-gradient(rgba(0,0,0,.55),transparent)}
+.cam-top .x{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;flex:none}
+.cam-modes{display:flex;background:rgba(255,255,255,.14);border-radius:999px;padding:3px;margin:0 auto}
+.cam-modes button{padding:8px 15px;border-radius:999px;font-weight:700;font-size:14px;color:rgba(255,255,255,.75)}
+.cam-modes button.on{background:var(--hl);color:var(--ink)}
+.cam-book{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--safe-t) + 64px);max-width:86%}
+.cam-book select{appearance:none;-webkit-appearance:none;background:rgba(0,0,0,.5);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:8px 32px 8px 14px;font-size:13.5px;font-weight:600;max-width:100%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.cam-hint{position:absolute;left:0;right:0;text-align:center;font-size:13.5px;color:rgba(255,255,255,.88);text-shadow:0 1px 4px rgba(0,0,0,.6);padding:0 20px}
+.cam-bottom{position:absolute;left:0;right:0;bottom:0;padding:18px 30px calc(26px + var(--safe-b));display:flex;align-items:center;justify-content:space-between;background:linear-gradient(transparent,rgba(0,0,0,.6))}
+.cam-side{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center;cursor:pointer}
+.cam-side svg{width:24px;height:24px}
+.shutter{width:78px;height:78px;border-radius:50%;border:4px solid #fff;padding:5px;background:transparent}
+.shutter span{display:block;width:100%;height:100%;border-radius:50%;background:var(--hl);transition:transform .1s}
+.shutter:active span{transform:scale(.88)}
+.cam-err{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;gap:14px;line-height:1.6}
+.silent{position:absolute;right:14px;top:calc(var(--safe-t) + 66px);font-size:11px;background:rgba(0,0,0,.45);padding:4px 9px;border-radius:99px;color:rgba(255,255,255,.85)}
+
+.toast{position:fixed;left:50%;bottom:calc(110px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;font-weight:600;opacity:0;transition:all .25s;z-index:90;pointer-events:none;max-width:88%;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.sec-title{display:flex;justify-content:space-between;align-items:center;margin:4px 0 12px}
+.sec-title h3{margin:0;font-size:15px}
+.search{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);margin-bottom:16px;outline:none}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<!-- dock -->
+<nav class="dock" id="dock">
+  <div class="dock-in">
+    <button class="dock-tab on" data-go="library" aria-label="서재">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V4.5A1.5 1.5 0 0 1 5.5 3H9v18H5.5A1.5 1.5 0 0 1 4 19.5z"/><path d="M9 3h4v18H9z"/><path d="M15.5 4.2l3.6-.9 2.9 16.5-3.6.9z"/></svg>서재
+    </button>
+    <button class="cam-btn" id="camOpen" aria-label="카메라">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.6l1.4-2h7l1.4 2h1.6A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.5" r="3.6"/></svg>
+    </button>
+    <button class="dock-tab" data-go="quotes" aria-label="문장 모음">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l5 5-9.5 9.5H5.5v-5z"/><path d="M4 21h16"/></svg>문장
+    </button>
+  </div>
+</nav>
+
+<!-- camera -->
+<section class="cam hidden" id="cam">
+  <video id="camVideo" playsinline muted autoplay></video>
+  <div class="cam-frame" id="camFrame"></div>
+  <div class="cam-hint" id="camHint"></div>
+  <div class="cam-flash" id="camFlash"></div>
+  <div class="cam-top">
+    <button class="x" id="camClose" aria-label="닫기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="cam-modes">
+      <button data-mode="cover">📕 책 표지</button>
+      <button data-mode="page">🖍️ 본문</button>
+    </div>
+    <div style="width:40px"></div>
+  </div>
+  <div class="silent">🔇 무음 촬영</div>
+  <div class="cam-book" id="camBookWrap"><select id="camBook"></select></div>
+  <div class="cam-err hidden" id="camErr"></div>
+  <div class="cam-bottom">
+    <label class="cam-side" aria-label="앨범에서 선택">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>
+      <input type="file" accept="image/*" id="camFile" hidden>
+    </label>
+    <button class="shutter" id="shutter" aria-label="촬영"><span></span></button>
+    <button class="cam-side" id="camFlip" aria-label="카메라 전환">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a8 8 0 0 1 14.5-3.5L20 7"/><path d="M20 3v4h-4"/><path d="M20 15a8 8 0 0 1-14.5 3.5L4 17"/><path d="M4 21v-4h4"/></svg>
+    </button>
+  </div>
+</section>
+
+<div id="layer"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   형광펜 서재 — 독서 기록 웹앱
+   - 무음 촬영: getUserMedia 영상 스트림을 canvas로 캡처 (셔터음 없음)
+   - OCR: Tesseract.js (한국어+영어)
+   - 형광펜 감지: 단어 영역의 채도(색) 비율 분석
+   - 저장: IndexedDB (기기 안에만 저장)
+   ========================================================= */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const fmtDate = t => { const d = new Date(t); return `${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`; };
+const COLORS = { yellow:'var(--hl-yellow)', green:'var(--hl-green)', pink:'var(--hl-pink)', blue:'var(--hl-blue)', orange:'var(--hl-orange)', purple:'var(--hl-purple)' };
+const COLOR_KO = { yellow:'노랑', green:'초록', pink:'분홍', blue:'파랑', orange:'주황', purple:'보라' };
+
+/* ---------- settings ---------- */
+const Settings = {
+  get(k, d) { try { const v = localStorage.getItem('hl.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('hl.' + k, JSON.stringify(v)); } catch {} }
+};
+
+/* ---------- IndexedDB ---------- */
+const DB = {
+  db: null,
+  open() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('highlighter-library', 1);
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        d.createObjectStore('books', { keyPath: 'id' });
+        d.createObjectStore('pages', { keyPath: 'id' }).createIndex('bookId', 'bookId');
+      };
+      r.onsuccess = () => { this.db = r.result; res(); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  p(r) { return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  os(s, m = 'readonly') { return this.db.transaction(s, m).objectStore(s); },
+  all(s) { return this.p(this.os(s).getAll()); },
+  get(s, id) { return this.p(this.os(s).get(id)); },
+  put(s, o) { return this.p(this.os(s, 'readwrite').put(o)); },
+  del(s, id) { return this.p(this.os(s, 'readwrite').delete(id)); },
+  pagesOf(bookId) { return this.p(this.os('pages').index('bookId').getAll(bookId)); }
+};
+
+/* ---------- state ---------- */
+const S = { view: 'library', bookId: null, tab: 'hl', books: [], pages: [], q: '' };
+
+async function load() {
+  S.books = (await DB.all('books')).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  S.pages = await DB.all('pages');
+}
+const pagesOf = id => S.pages.filter(p => p.bookId === id).sort((a, b) => a.createdAt - b.createdAt);
+const hlsOf = id => pagesOf(id).flatMap(p => (p.highlights || []).map(h => ({ ...h, pageId: p.id, at: p.createdAt })));
+const bookById = id => S.books.find(b => b.id === id);
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ---------- image helpers ---------- */
+function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+function toCanvas(src, maxSide, crop) {
+  const sw = crop ? crop.w : (src.videoWidth || src.naturalWidth || src.width);
+  const sh = crop ? crop.h : (src.videoHeight || src.naturalHeight || src.height);
+  const k = Math.min(1, maxSide / Math.max(sw, sh));
+  const c = document.createElement('canvas');
+  c.width = Math.round(sw * k); c.height = Math.round(sh * k);
+  const g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  if (crop) g.drawImage(src, crop.x, crop.y, crop.w, crop.h, 0, 0, c.width, c.height);
+  else g.drawImage(src, 0, 0, c.width, c.height);
+  return c;
+}
+function coverCrop(c, ratio = 3 / 4) { // center-crop to ratio
+  let w = c.width, h = c.height;
+  if (w / h > ratio) w = h * ratio; else h = w / ratio;
+  return toCanvas(c, 900, { x: (c.width - w) / 2, y: (c.height - h) / 2, w, h });
+}
+
+/* =========================================================
+   CAMERA (silent)
+   ========================================================= */
+const Cam = { stream: null, mode: 'cover', facing: 'environment', bookId: null };
+
+async function openCamera(mode, bookId) {
+  if (mode === 'page' && !S.books.length) mode = 'cover';
+  Cam.mode = mode; Cam.bookId = bookId || S.bookId || S.books[0]?.id || null;
+  $('#cam').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  renderCamUI();
+  await startStream();
+}
+function renderCamUI() {
+  $$('.cam-modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === Cam.mode));
+  const sel = $('#camBook');
+  sel.innerHTML = S.books.map(b => `<option value="${b.id}" ${b.id === Cam.bookId ? 'selected' : ''}>📖 ${esc(b.title || '제목 없는 책')}</option>`).join('');
+  $('#camBookWrap').classList.toggle('hidden', Cam.mode !== 'page' || !S.books.length);
+  placeFrame();
+}
+function frameRect() {
+  const W = innerWidth, H = innerHeight;
+  if (Cam.mode === 'cover') {
+    const w = Math.min(W * 0.72, (H * 0.58) * 3 / 4); const h = w * 4 / 3;
+    return { x: (W - w) / 2, y: (H - h) / 2 - 10, w, h };
+  }
+  const w = W * 0.9, h = Math.min(H * 0.64, w * 1.5);
+  return { x: (W - w) / 2, y: (H - h) / 2 - 4, w, h };
+}
+function placeFrame() {
+  const r = frameRect(), f = $('#camFrame');
+  Object.assign(f.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+  const hint = $('#camHint');
+  hint.style.top = (r.y + r.h + 14) + 'px';
+  hint.textContent = Cam.mode === 'cover' ? '책 표지를 틀 안에 맞춰 주세요' : '형광펜 친 페이지를 평평하게 펴서 틀 안에 담아 주세요';
+}
+async function startStream() {
+  stopStream();
+  const err = $('#camErr'); err.classList.add('hidden');
+  if (!navigator.mediaDevices?.getUserMedia) return camError('이 브라우저는 카메라를 지원하지 않아요.<br>왼쪽 아래 앨범 버튼으로 사진을 올려 주세요.');
+  try {
+    Cam.stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: Cam.facing }, width: { ideal: 2560 }, height: { ideal: 1920 } }
+    });
+    const v = $('#camVideo'); v.srcObject = Cam.stream; v.muted = true;
+    await v.play().catch(() => {});
+    // 가능한 경우 연속 초점
+    const track = Cam.stream.getVideoTracks()[0];
+    try { const cap = track.getCapabilities?.(); if (cap?.focusMode?.includes('continuous')) await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch {}
+  } catch (e) {
+    camError('카메라를 열 수 없어요.<br><span style="opacity:.75;font-size:14px">브라우저 설정에서 카메라 권한을 허용하거나,<br>왼쪽 아래 앨범 버튼으로 사진을 올려 주세요.</span>');
+  }
+}
+function camError(html) { const e = $('#camErr'); e.innerHTML = html; e.classList.remove('hidden'); }
+function stopStream() { Cam.stream?.getTracks().forEach(t => t.stop()); Cam.stream = null; $('#camVideo').srcObject = null; }
+function closeCamera() { stopStream(); $('#cam').classList.add('hidden'); document.body.style.overflow = ''; }
+
+function captureFrame() {
+  const v = $('#camVideo');
+  if (!v.videoWidth) return null;
+  // 화면에 보이는 틀(frame) 영역을 원본 영상 좌표로 변환 (object-fit: cover)
+  const W = innerWidth, H = innerHeight, vw = v.videoWidth, vh = v.videoHeight;
+  const sc = Math.max(W / vw, H / vh), ox = (W - vw * sc) / 2, oy = (H - vh * sc) / 2;
+  const r = frameRect();
+  const pad = Cam.mode === 'page' ? 0.04 : 0; // 본문은 살짝 여유
+  let x = (r.x - r.w * pad - ox) / sc, y = (r.y - r.h * pad - oy) / sc, w = r.w * (1 + 2 * pad) / sc, h = r.h * (1 + 2 * pad) / sc;
+  x = Math.max(0, x); y = Math.max(0, y); w = Math.min(vw - x, w); h = Math.min(vh - y, h);
+  return toCanvas(v, 2400, { x, y, w, h });
+}
+
+async function onShutter() {
+  const c = captureFrame();
+  if (!c) return toast('카메라가 아직 준비되지 않았어요');
+  const f = $('#camFlash'); f.classList.add('go'); requestAnimationFrame(() => setTimeout(() => f.classList.remove('go'), 40));
+  navigator.vibrate?.(25); // 소리 대신 짧은 진동 (지원 기기)
+  closeCamera();
+  handleCaptured(c, Cam.mode, Cam.bookId);
+}
+async function onFile(file) {
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await loadImg(url);
+    const c = toCanvas(img, 2400);
+    closeCamera();
+    handleCaptured(c, Cam.mode, Cam.bookId);
+  } catch { toast('이미지를 열 수 없어요'); }
+  finally { URL.revokeObjectURL(url); }
+}
+function handleCaptured(c, mode, bookId) {
+  if (mode === 'cover') showNewBook(coverCrop(c).toDataURL('image/jpeg', 0.82));
+  else processPage(c, bookId);
+}
+
+/* =========================================================
+   OCR + HIGHLIGHT DETECTION
+   ========================================================= */
+let workerP = null, ocrProgress = () => {};
+function getWorker() {
+  if (!workerP) {
+    workerP = Tesseract.createWorker('kor+eng', 1, {
+      logger: m => ocrProgress(m)
+    }).catch(e => { workerP = null; throw e; });
+  }
+  return workerP;
+}
+
+// OCR용 이미지: RGB 중 최댓값을 밝기로 사용 → 형광펜(채색 배경)은 하얗게, 검은 글자는 그대로
+function makeOcrCanvas(src) {
+  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+  const g = c.getContext('2d'); g.drawImage(src, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
+  // 밝기 분포로 대비 늘리기
+  const hist = new Uint32Array(256);
+  for (let i = 0; i < a.length; i += 4) { const v = Math.max(a[i], a[i+1], a[i+2]); a[i] = v; hist[v]++; }
+  const total = a.length / 4; let acc = 0, lo = 0, hi = 255;
+  for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc > total * 0.01) { lo = v; break; } }
+  acc = 0; for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc > total * 0.05) { hi = v; break; } }
+  const span = Math.max(30, hi - lo);
+  for (let i = 0; i < a.length; i += 4) { let v = (a[i] - lo) * 255 / span; v = v < 0 ? 0 : v > 255 ? 255 : v; a[i] = a[i+1] = a[i+2] = v; }
+  g.putImageData(d, 0, 0);
+  return c;
+}
+
+function rgb2hsv(r, g, b) {
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d) { if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+  return [h, mx ? d / mx : 0, mx / 255];
+}
+function hueName(h) {
+  if (h < 18 || h >= 320) return 'pink';
+  if (h < 42) return 'orange';
+  if (h < 72) return 'yellow';
+  if (h < 170) return 'green';
+  if (h < 255) return 'blue';
+  return 'purple';
+}
+
+function flattenWords(data) {
+  const out = [];
+  if (data.blocks?.length) {
+    let line = 0;
+    for (const b of data.blocks) for (const p of (b.paragraphs || [])) for (const l of (p.lines || [])) {
+      for (const w of (l.words || [])) out.push({ text: w.text, b: w.bbox, conf: w.confidence, line });
+      line++;
+    }
+  } else if (data.words?.length) {
+    const lines = new Map(); let n = 0;
+    for (const w of data.words) { const k = w.line?.bbox ? JSON.stringify(w.line.bbox) : n; if (!lines.has(k)) lines.set(k, n++); out.push({ text: w.text, b: w.bbox, conf: w.confidence, line: lines.get(k) }); }
+  }
+  return out.filter(w => w.text && w.text.trim() && w.conf > 12);
+}
+
+function detectHighlights(canvas, words) {
+  const g = canvas.getContext('2d', { willReadFrequently: true });
+  const W = canvas.width, H = canvas.height, a = g.getImageData(0, 0, W, H).data;
+  const sens = Settings.get('sens', 0.5); // 0(둔감) ~ 1(민감)
+  // 1) 종이 색 추정: 밝은 픽셀들의 채도 중앙값
+  const sat = [];
+  for (let y = 0; y < H; y += 7) for (let x = 0; x < W; x += 7) {
+    const i = (y * W + x) * 4, [, s, v] = rgb2hsv(a[i], a[i+1], a[i+2]);
+    if (v > 0.5) sat.push(s);
+  }
+  sat.sort((p, q) => p - q);
+  const paperS = sat[Math.floor(sat.length * 0.5)] || 0.05;
+  const thr = Math.max(0.30 - sens * 0.2, paperS + 0.16 - sens * 0.06);
+  // 2) 단어마다 '밝은 배경 중 채색된 비율' 계산
+  for (const w of words) {
+    const x0 = Math.round(w.b.x0), y0 = Math.round(w.b.y0), x1 = Math.round(w.b.x1), y1 = Math.round(w.b.y1);
+    const bw = x1 - x0, bh = y1 - y0;
+    const ex = Math.round(bh * 0.12); // 형광펜은 글자보다 약간 넓게 칠해짐
+    let bright = 0, colored = 0, hx = 0, hy = 0;
+    const step = Math.max(1, Math.round(Math.min(bw, bh) / 14));
+    for (let y = Math.max(0, y0 - ex); y < Math.min(H, y1 + ex); y += step)
+      for (let x = Math.max(0, x0); x < Math.min(W, x1); x += step) {
+        const i = (y * W + x) * 4, [h, s, v] = rgb2hsv(a[i], a[i+1], a[i+2]);
+        if (v < 0.42) continue; // 글자 획 제외
+        bright++;
+        if (s > thr) { colored++; const rad = h * Math.PI / 180; hx += Math.cos(rad) * s; hy += Math.sin(rad) * s; }
+      }
+    w.ratio = bright ? colored / bright : 0;
+    w.hl = w.ratio > (0.42 - sens * 0.17);
+    if (colored) { let h = Math.atan2(hy, hx) * 180 / Math.PI; if (h < 0) h += 360; w.color = hueName(h); }
+  }
+  // 3) 한 줄 안에서 형광펜 사이에 낀 단어 1개는 형광펜으로 간주 (인식 누락 보정)
+  for (let i = 1; i < words.length - 1; i++) {
+    const p = words[i-1], c = words[i], n = words[i+1];
+    if (!c.hl && p.hl && n.hl && p.line === c.line && c.line === n.line && c.ratio > 0.12) { c.hl = true; c.color = c.color || p.color; }
+  }
+  return words;
+}
+
+function buildSegments(words) {
+  const segs = []; let cur = null;
+  words.forEach((w, i) => {
+    if (w.hl) {
+      const prev = words[i - 1];
+      if (cur && prev?.color && w.color && prev.color !== w.color) cur = null; // 형광펜 색이 바뀌면 다른 문장
+      if (!cur) { cur = { idx: [], color: {} }; segs.push(cur); }
+      cur.idx.push(i); if (w.color) cur.color[w.color] = (cur.color[w.color] || 0) + 1;
+    } else cur = null;
+  });
+  return segs.map(s => {
+    let text = '';
+    s.idx.forEach((i, k) => {
+      const t = words[i].text.trim();
+      if (k && /-$/.test(text) && words[i].line !== words[s.idx[k-1]].line && /[a-z]$/i.test(text.slice(0, -1))) text = text.slice(0, -1) + t;
+      else text += (k ? ' ' : '') + t;
+    });
+    text = tidy(text);
+    const color = Object.entries(s.color).sort((a, b) => b[1] - a[1])[0]?.[0] || 'yellow';
+    return { key: s.idx[0] + '-' + s.idx.length, text, color };
+  }).filter(s => s.text.replace(/[^\p{L}\p{N}]/gu, '').length >= 2);
+}
+function tidy(t) {
+  return t.replace(/\s+([,.!?;:)\]」』”’])/g, '$1').replace(/([(\[「『“‘])\s+/g, '$1').replace(/\s{2,}/g, ' ').trim();
+}
+
+async function processPage(srcCanvas, bookId) {
+  const busy = showBusy('글자를 읽는 중이에요', '처음 한 번은 한국어 인식 데이터를 내려받느라 조금 걸려요');
+  try {
+    const an = toCanvas(srcCanvas, 2000);
+    const ocrC = makeOcrCanvas(an);
+    ocrProgress = m => {
+      if (m.status === 'recognizing text') busy.set(15 + m.progress * 85, '글자를 읽는 중이에요');
+      else if (/load|init/i.test(m.status)) busy.set(Math.min(14, (m.progress || 0) * 14), '인식 엔진을 준비하는 중이에요');
+    };
+    const worker = await getWorker();
+    const { data } = await worker.recognize(ocrC, {}, { text: true, blocks: true });
+    const words = detectHighlights(an, flattenWords(data));
+    busy.close();
+    showReview({ bookId, canvas: an, words, text: (data.text || '').trim() });
+  } catch (e) {
+    console.error(e); busy.close();
+    toast('글자 인식에 실패했어요. 인터넷 연결을 확인해 주세요');
+  }
+}
+
+function showBusy(title, sub) {
+  const el = document.createElement('div');
+  el.className = 'busy';
+  el.innerHTML = `<h4>${esc(title)}</h4><div class="pen"><i></i></div><div class="muted">${esc(sub || '')}</div>`;
+  document.body.appendChild(el);
+  return {
+    set(p, t) { $('.pen i', el).style.width = Math.round(p) + '%'; if (t) $('h4', el).textContent = t; },
+    close() { el.remove(); }
+  };
+}
+
+/* =========================================================
+   REVIEW (OCR 결과 확인 · 형광펜 수정)
+   ========================================================= */
+let RV = null;
+function showReview(r) {
+  RV = { ...r, img: r.canvas.toDataURL('image/jpeg', 0.85) };
+  const book = bookById(r.bookId);
+  const layer = $('#layer');
+  layer.innerHTML = `
+  <div class="sheet" id="rv"><div class="sheet-in">
+    <div class="sheet-head">
+      <button class="btn" id="rvCancel">취소</button>
+      <h2>형광펜 문장 확인</h2>
+      <button class="btn pri" id="rvSave">저장</button>
+    </div>
+    <div class="muted" style="margin-bottom:12px">📖 <b>${esc(book?.title || '')}</b> · 사진 속 단어를 눌러 형광펜을 켜고 끌 수 있어요</div>
+    <div class="rv-img" id="rvImg"><img src="${RV.img}" alt="촬영한 페이지"></div>
+    <div class="legend"><span><i style="background:rgba(255,215,0,.5);outline:2px solid #e0a800"></i>형광펜</span><span><i style="outline:1px dashed rgba(47,74,59,.5)"></i>인식된 글자</span>
+      <span style="margin-left:auto" class="row"><button class="btn" style="padding:7px 11px;font-size:13px" id="rvAll">모두 선택</button><button class="btn" style="padding:7px 11px;font-size:13px" id="rvNone">모두 해제</button></span></div>
+    <div class="sec-title"><h3>🖍️ 저장할 문장 <span id="rvCount"></span></h3></div>
+    <div id="rvSegs"></div>
+    <details><summary>📄 전체 인식 글자 보기 · 수정</summary><textarea id="rvText">${esc(RV.text)}</textarea></details>
+  </div></div>`;
+  const box = $('#rvImg');
+  box.insertAdjacentHTML('beforeend', RV.words.map((w, i) => {
+    const { x0, y0, x1, y1 } = w.b, W = RV.canvas.width, H = RV.canvas.height;
+    return `<div class="wb ${w.hl ? 'on' : ''}" data-i="${i}" style="left:${x0/W*100}%;top:${y0/H*100}%;width:${(x1-x0)/W*100}%;height:${(y1-y0)/H*100}%"></div>`;
+  }).join(''));
+  box.addEventListener('click', e => {
+    const d = e.target.closest('.wb'); if (!d) return;
+    const w = RV.words[+d.dataset.i]; w.hl = !w.hl; if (w.hl && !w.color) w.color = 'yellow';
+    d.classList.toggle('on', w.hl); renderSegs();
+  });
+  $('#rvAll').onclick = () => { RV.words.forEach(w => { w.hl = true; w.color ||= 'yellow'; }); $$('.wb', box).forEach(d => d.classList.add('on')); renderSegs(); };
+  $('#rvNone').onclick = () => { RV.words.forEach(w => w.hl = false); $$('.wb', box).forEach(d => d.classList.remove('on')); renderSegs(); };
+  $('#rvCancel').onclick = () => { if (confirm('이 페이지를 저장하지 않고 닫을까요?')) closeLayer(); };
+  $('#rvSave').onclick = saveReview;
+  renderSegs();
+  if (!RV.words.length) toast('글자를 찾지 못했어요. 더 밝고 가까이에서 찍어 보세요');
+}
+function renderSegs() {
+  const prev = {}; $$('#rvSegs .seg-item').forEach(el => prev[el.dataset.key] = $('textarea', el).value);
+  RV.segs = buildSegments(RV.words);
+  $('#rvCount').textContent = RV.segs.length ? `${RV.segs.length}개` : '';
+  $('#rvSegs').innerHTML = RV.segs.length ? RV.segs.map(s => `
+    <div class="seg-item" data-key="${s.key}" style="--c:${COLORS[s.color]}">
+      <textarea rows="2">${esc(prev[s.key] ?? s.text)}</textarea>
+      <div class="small"><span>${COLOR_KO[s.color]} 형광펜</span><span>오타는 바로 고칠 수 있어요</span></div>
+    </div>`).join('')
+    : `<div class="progress-note">🔍 형광펜 친 부분을 찾지 못했어요. 위 사진에서 단어를 눌러 직접 선택하거나, 설정에서 감지 민감도를 높여 보세요.</div>`;
+  $$('#rvSegs textarea').forEach(autoGrow);
+}
+function autoGrow(t) { const f = () => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }; t.addEventListener('input', f); requestAnimationFrame(f); }
+
+async function saveReview() {
+  const items = $$('#rvSegs .seg-item').map((el, i) => ({ id: uid(), text: $('textarea', el).value.trim(), color: RV.segs[i]?.color || 'yellow', memo: '' })).filter(h => h.text);
+  const page = {
+    id: uid(), bookId: RV.bookId, createdAt: Date.now(),
+    image: toCanvas(RV.canvas, 1200).toDataURL('image/jpeg', 0.72),
+    text: $('#rvText').value.trim(), highlights: items
+  };
+  await DB.put('pages', page);
+  const b = bookById(RV.bookId); if (b) { b.updatedAt = Date.now(); await DB.put('books', b); }
+  await load(); closeLayer();
+  S.view = 'book'; S.bookId = RV.bookId; S.tab = 'hl'; render();
+  toast(items.length ? `형광펜 문장 ${items.length}개를 저장했어요 🖍️` : '페이지를 저장했어요');
+  RV = null;
+}
+
+/* =========================================================
+   NEW BOOK
+   ========================================================= */
+function showNewBook(cover) {
+  openModal(`
+    <h3>📕 새 책 등록</h3>
+    <div style="display:flex;gap:16px;align-items:flex-start;margin-bottom:16px">
+      <div class="cover" style="width:110px;flex:none"><img src="${cover}" alt="표지"></div>
+      <div style="flex:1">
+        <label class="field"><span>책 제목</span><input id="nbTitle" placeholder="예) 아몬드" autocomplete="off"></label>
+        <label class="field"><span>지은이</span><input id="nbAuthor" placeholder="예) 손원평" autocomplete="off"></label>
+      </div>
+    </div>
+    <div class="row"><button class="btn" style="flex:1" data-close>취소</button><button class="btn pri" style="flex:2" id="nbSave">서재에 꽂기</button></div>`);
+  setTimeout(() => $('#nbTitle')?.focus(), 250);
+  $('#nbSave').onclick = async () => {
+    const now = Date.now();
+    const b = { id: uid(), title: $('#nbTitle').value.trim() || '제목 없는 책', author: $('#nbAuthor').value.trim(), cover, createdAt: now, updatedAt: now, essay: null };
+    await DB.put('books', b); await load(); closeLayer();
+    S.view = 'book'; S.bookId = b.id; S.tab = 'hl'; render();
+    toast('서재에 새 책을 꽂았어요. 이제 본문을 찍어 보세요!');
+  };
+}
+
+/* =========================================================
+   VIEWS
+   ========================================================= */
+const ICON_GEAR = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>`;
+
+function coverHTML(b, badge) {
+  return `<div class="cover">${b.cover ? `<img src="${b.cover}" alt="">` : `<div class="noimg">${esc(b.title)}</div>`}${badge ? `<span class="badge">🖍 ${badge}</span>` : ''}</div>`;
+}
+
+function render() {
+  $$('.dock-tab').forEach(t => t.classList.toggle('on', t.dataset.go === (S.view === 'book' ? 'library' : S.view)));
+  const app = $('#app');
+  if (S.view === 'library') app.innerHTML = viewLibrary();
+  else if (S.view === 'book') app.innerHTML = viewBook();
+  else if (S.view === 'quotes') app.innerHTML = viewQuotes();
+  bindView();
+}
+
+function viewLibrary() {
+  const total = S.pages.reduce((n, p) => n + (p.highlights?.length || 0), 0);
+  return `
+  <header class="topbar">
+    <div class="brand"><h1>형광펜 <span class="mk">서재</span></h1>
+      <p>책 ${S.books.length}권 · 모은 문장 ${total}개</p></div>
+    <button class="icon-btn" data-act="settings" aria-label="설정">${ICON_GEAR}</button>
+  </header>
+  ${S.books.length ? `<div class="shelf">${S.books.map(b => `
+    <button class="book" data-book="${b.id}">
+      ${coverHTML(b, hlsOf(b.id).length)}
+      <div class="t">${esc(b.title)}</div>${b.author ? `<div class="a">${esc(b.author)}</div>` : ''}
+    </button>`).join('')}</div>`
+  : `<div class="empty"><div class="big">아직 꽂힌 책이 없어요</div>
+      읽고 있는 책의 <b>표지</b>를 찍으면 서재에 꽂히고,<br>형광펜 친 <b>본문</b>을 찍으면 그 문장만 쏙 모아 드려요.
+      <div class="arrow">↓</div></div>`}`;
+}
+
+function viewQuotes() {
+  const q = S.q.trim();
+  let list = S.books.flatMap(b => hlsOf(b.id).map(h => ({ ...h, book: b })));
+  list.sort((a, b) => b.at - a.at);
+  if (q) list = list.filter(h => (h.text + h.memo + h.book.title).includes(q));
+  return `
+  <header class="topbar"><div class="brand"><h1>모은 <span class="mk">문장</span></h1><p>모든 책의 형광펜 문장</p></div></header>
+  <input class="search" id="qSearch" placeholder="🔍 문장·메모·책 제목 검색" value="${esc(S.q)}">
+  ${list.length ? list.map(h => quoteHTML(h, true)).join('') : `<div class="empty">${q ? '검색 결과가 없어요' : '아직 모은 문장이 없어요.<br>형광펜 친 페이지를 찍어 보세요 🖍️'}</div>`}`;
+}
+
+function quoteHTML(h, showBook) {
+  return `<div class="quote" data-hl="${h.id}" data-page="${h.pageId}">
+    <div class="q"><span class="mk" style="--c:${COLORS[h.color] || COLORS.yellow}">${esc(h.text)}</span></div>
+    ${h.memo ? `<div class="memo">💭 ${esc(h.memo)}</div>` : ''}
+    <div class="meta"><span>${showBook ? `📖 ${esc(h.book.title)} · ` : ''}${fmtDate(h.at)}</span>
+      <span class="acts"><button data-act="memo">💭 메모</button><button data-act="edit">수정</button><button data-act="copy">복사</button><button data-act="delhl">삭제</button></span></div>
+  </div>`;
+}
+
+function viewBook() {
+  const b = bookById(S.bookId); if (!b) { S.view = 'library'; return viewLibrary(); }
+  const pages = pagesOf(b.id), hls = hlsOf(b.id);
+  let body = '';
+  if (S.tab === 'hl') {
+    body = `<div class="sec-title"><h3>형광펜 문장 ${hls.length}개</h3><button class="btn" style="padding:8px 12px;font-size:13px" data-act="addhl">+ 직접 추가</button></div>
+      ${hls.length ? hls.map(h => quoteHTML(h)).join('') : `<div class="empty">아래 카메라 버튼을 눌러<br>형광펜 친 페이지를 찍어 보세요 🖍️</div>`}
+      ${hls.length >= 3 && !b.essay ? `<button class="btn hl block" style="margin-top:8px" data-tab="essay">✍️ 모은 문장 ${hls.length}개를 이어서 글로 만들기</button>` : ''}`;
+  } else if (S.tab === 'pages') {
+    body = pages.length ? `<div class="pages">${pages.map((p, i) => `
+      <button class="pg" data-pg="${p.id}"><img src="${p.image}" alt="" loading="lazy"><div>${i + 1}번째 페이지 · 🖍 ${p.highlights?.length || 0}<br>${fmtDate(p.createdAt)}</div></button>`).join('')}</div>`
+      : `<div class="empty">찍은 페이지가 없어요</div>`;
+  } else {
+    body = essayHTML(b, hls);
+  }
+  return `
+  <button class="back" data-go="library"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>서재</button>
+  <section class="hero">
+    <label style="cursor:pointer">${coverHTML(b)}<input type="file" accept="image/*" id="coverFile" hidden></label>
+    <div class="hero-info">
+      <input class="ti" id="bTitle" value="${esc(b.title)}" aria-label="제목">
+      <input class="au" id="bAuthor" value="${esc(b.author)}" placeholder="지은이" aria-label="지은이">
+      <div class="stats"><span><b>${hls.length}</b>문장</span><span><b>${pages.length}</b>페이지</span></div>
+      <div class="small" style="margin-top:8px">표지를 누르면 바꿀 수 있어요</div>
+    </div>
+  </section>
+  <div class="tabs">
+    <button data-tab="hl" class="${S.tab === 'hl' ? 'on' : ''}">🖍️ 형광펜</button>
+    <button data-tab="pages" class="${S.tab === 'pages' ? 'on' : ''}">📄 페이지</button>
+    <button data-tab="essay" class="${S.tab === 'essay' ? 'on' : ''}">✍️ 글쓰기</button>
+  </div>
+  ${body}
+  <div style="text-align:center;margin-top:40px"><button class="small" data-act="delbook" style="text-decoration:underline">이 책 삭제하기</button></div>`;
+}
+
+const STYLES = { review: '독후감', essay: '에세이', summary: '요약 정리', letter: '작가에게 편지' };
+function essayHTML(b, hls) {
+  const style = Settings.get('style', 'review');
+  const hasKey = !!Settings.get('apiKey', '');
+  return `
+  <div class="muted" style="margin-bottom:12px">형광펜 문장 <b>${hls.length}개</b>를 책에 나온 순서대로 연결해 한 편의 글로 만들어요.${hls.length < 2 ? '<br>문장을 2개 이상 모으면 글을 만들 수 있어요.' : ''}</div>
+  <div class="seg" id="styleSeg" style="margin-bottom:12px">${Object.entries(STYLES).map(([k, v]) => `<button data-style="${k}" class="${k === style ? 'on' : ''}">${v}</button>`).join('')}</div>
+  <label class="field"><span>내 생각 한 줄 (선택) — 글에 녹여 넣어요</span><input id="essayThought" placeholder="예) 공감이란 결국 상상하는 힘이라는 걸 느꼈다" value="${esc(b.essayThought || '')}"></label>
+  <button class="btn pri block" id="essayGo" ${hls.length < 2 ? 'disabled' : ''}>✍️ ${b.essay ? '다시 만들기' : '문장 이어서 글 만들기'}</button>
+  <div class="small" style="margin:8px 2px 18px">${hasKey ? '🤖 AI(Claude)가 문장 사이를 자연스럽게 이어 씁니다.' : '📝 기본 연결 모드예요. 설정에서 Claude API 키를 넣으면 AI가 훨씬 자연스러운 글로 써 줘요.'}</div>
+  ${b.essay ? `<div class="essay-box">
+      <div class="small" style="margin-bottom:8px;display:flex;justify-content:space-between"><span>${STYLES[b.essay.style] || ''} · ${fmtDate(b.essay.updatedAt)} · 자유롭게 고칠 수 있어요</span><span id="essaySaved"></span></div>
+      <textarea class="essay-text" id="essayText">${esc(b.essay.text)}</textarea>
+      <div class="row" style="margin-top:10px"><button class="btn" style="flex:1" data-act="copyEssay">📋 복사</button><button class="btn" style="flex:1" data-act="shareEssay">📤 공유</button></div>
+    </div>` : ''}`;
+}
+
+/* ---------- view bindings ---------- */
+function bindView() {
+  const app = $('#app');
+  app.onclick = async e => {
+    const t = e.target.closest('[data-book],[data-go],[data-tab],[data-act],[data-pg],[data-style]'); if (!t) return;
+    if (t.dataset.book) { S.view = 'book'; S.bookId = t.dataset.book; S.tab = 'hl'; render(); scrollTo(0, 0); }
+    else if (t.dataset.go) { S.view = t.dataset.go; render(); scrollTo(0, 0); }
+    else if (t.dataset.tab) { S.tab = t.dataset.tab; render(); }
+    else if (t.dataset.pg) showPage(t.dataset.pg);
+    else if (t.dataset.style) { Settings.set('style', t.dataset.style); $$('#styleSeg button').forEach(x => x.classList.toggle('on', x === t)); }
+    else act(t.dataset.act, t);
+  };
+  const ti = $('#bTitle'), au = $('#bAuthor');
+  if (ti) {
+    const save = async () => { const b = bookById(S.bookId); b.title = ti.value.trim() || '제목 없는 책'; b.author = au.value.trim(); await DB.put('books', b); };
+    ti.onchange = save; au.onchange = save;
+    $('#coverFile').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return; const url = URL.createObjectURL(f);
+      const img = await loadImg(url); URL.revokeObjectURL(url);
+      const b = bookById(S.bookId); b.cover = coverCrop(toCanvas(img, 1600)).toDataURL('image/jpeg', 0.82);
+      await DB.put('books', b); render(); toast('표지를 바꿨어요');
+    };
+  }
+  const qs = $('#qSearch');
+  if (qs) qs.oninput = () => { S.q = qs.value; const pos = qs.selectionStart; render(); const n = $('#qSearch'); n.focus(); n.setSelectionRange(pos, pos); };
+  const et = $('#essayText');
+  if (et) {
+    autoGrow(et);
+    let tm; et.oninput = () => { clearTimeout(tm); tm = setTimeout(async () => { const b = bookById(S.bookId); b.essay.text = et.value; await DB.put('books', b); const s = $('#essaySaved'); if (s) { s.textContent = '✓ 저장됨'; setTimeout(() => s.textContent = '', 1200); } }, 600); };
+  }
+  const go = $('#essayGo'); if (go) go.onclick = makeEssay;
+  const th = $('#essayThought'); if (th) th.onchange = async () => { const b = bookById(S.bookId); b.essayThought = th.value.trim(); await DB.put('books', b); };
+}
+
+async function findHL(el) {
+  const card = el.closest('.quote'); const page = S.pages.find(p => p.id === card.dataset.page);
+  return { page, h: page?.highlights.find(h => h.id === card.dataset.hl) };
+}
+async function act(a, el) {
+  if (a === 'settings') return showSettings();
+  if (a === 'delbook') {
+    const b = bookById(S.bookId);
+    if (!confirm(`『${b.title}』과(와) 모은 문장을 모두 삭제할까요?`)) return;
+    for (const p of pagesOf(b.id)) await DB.del('pages', p.id);
+    await DB.del('books', b.id); await load(); S.view = 'library'; render(); return toast('삭제했어요');
+  }
+  if (a === 'addhl') return editHL(null);
+  if (a === 'copyEssay') return copy($('#essayText').value);
+  if (a === 'shareEssay') {
+    const text = $('#essayText').value;
+    if (navigator.share) navigator.share({ title: bookById(S.bookId).title, text }).catch(() => {}); else copy(text);
+    return;
+  }
+  const { page, h } = await findHL(el); if (!h) return;
+  if (a === 'copy') copy(h.text);
+  else if (a === 'delhl') {
+    if (!confirm('이 문장을 삭제할까요?')) return;
+    page.highlights = page.highlights.filter(x => x.id !== h.id); await DB.put('pages', page); await load(); render();
+  }
+  else if (a === 'edit' || a === 'memo') editHL({ page, h }, a === 'memo');
+}
+function copy(t) { navigator.clipboard?.writeText(t).then(() => toast('복사했어요'), () => toast('복사하지 못했어요')); }
+
+function editHL(ref, focusMemo) {
+  const h = ref?.h || { text: '', memo: '', color: 'yellow' };
+  openModal(`
+    <h3>${ref ? '문장 수정' : '문장 직접 추가'}</h3>
+    <label class="field"><span>형광펜 문장</span><textarea id="ehText" style="font-family:var(--serif)">${esc(h.text)}</textarea></label>
+    <div class="field"><span>형광펜 색</span><div class="seg" id="ehColor">${Object.keys(COLORS).map(c => `<button data-c="${c}" class="${c === h.color ? 'on' : ''}" style="background:${COLORS[c]};${c === h.color ? 'color:var(--ink);outline:2px solid var(--ink)' : 'color:var(--ink)'}">${COLOR_KO[c]}</button>`).join('')}</div></div>
+    <label class="field"><span>💭 내 생각 메모</span><textarea id="ehMemo" placeholder="이 문장을 읽고 떠오른 생각">${esc(h.memo || '')}</textarea></label>
+    <div class="row"><button class="btn" style="flex:1" data-close>취소</button><button class="btn pri" style="flex:2" id="ehSave">저장</button></div>`);
+  let color = h.color || 'yellow';
+  $('#ehColor').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; color = b.dataset.c; $$('#ehColor button').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.style.outline = on ? '2px solid var(--ink)' : ''; }); };
+  setTimeout(() => (focusMemo ? $('#ehMemo') : $('#ehText'))?.focus(), 250);
+  $('#ehSave').onclick = async () => {
+    const text = $('#ehText').value.trim(); if (!text) return toast('문장을 입력해 주세요');
+    const memo = $('#ehMemo').value.trim();
+    if (ref) { Object.assign(ref.h, { text, memo, color }); await DB.put('pages', ref.page); }
+    else {
+      // 직접 추가한 문장은 '직접 입력' 페이지에 모아 둠
+      let p = pagesOf(S.bookId).find(x => x.manual);
+      if (!p) p = { id: uid(), bookId: S.bookId, createdAt: Date.now(), manual: true, image: '', text: '', highlights: [] };
+      p.highlights.push({ id: uid(), text, memo, color }); await DB.put('pages', p);
+    }
+    await load(); closeLayer(); render();
+  };
+}
+
+function showPage(id) {
+  const p = S.pages.find(x => x.id === id);
+  openModal(`
+    <h3>📄 ${fmtDate(p.createdAt)} 촬영한 페이지</h3>
+    ${p.image ? `<img src="${p.image}" style="width:100%;border-radius:12px;margin-bottom:12px" alt="">` : '<div class="muted" style="margin-bottom:12px">직접 입력한 문장 모음이에요.</div>'}
+    <label class="field"><span>인식된 전체 글자</span><textarea id="pgText" style="min-height:160px">${esc(p.text)}</textarea></label>
+    <div class="row"><button class="btn" style="flex:1" id="pgDel">페이지 삭제</button><button class="btn" style="flex:1" id="pgCopy">복사</button><button class="btn pri" style="flex:1" id="pgSave">저장</button></div>`);
+  $('#pgSave').onclick = async () => { p.text = $('#pgText').value; await DB.put('pages', p); closeLayer(); toast('저장했어요'); };
+  $('#pgCopy').onclick = () => copy($('#pgText').value);
+  $('#pgDel').onclick = async () => { if (!confirm('이 페이지와 여기서 모은 문장을 삭제할까요?')) return; await DB.del('pages', p.id); await load(); closeLayer(); render(); };
+}
+
+/* ---------- modal helpers ---------- */
+function openModal(html) {
+  $('#layer').innerHTML = `<div class="modal-bg" id="mbg"><div class="modal">${html}</div></div>`;
+  $('#mbg').addEventListener('click', e => { if (e.target.id === 'mbg' || e.target.closest('[data-close]')) closeLayer(); });
+}
+function closeLayer() { $('#layer').innerHTML = ''; }
+
+/* =========================================================
+   ESSAY: 형광펜 문장 연결해서 글 만들기
+   ========================================================= */
+function josa(word, a, b) { // 받침 유무에 따라 조사 선택 (을/를, 은/는, 이/가 …)
+  const ch = (word || '').trim().replace(/[』」)\]"'”’\s]+$/, '').slice(-1); const c = ch.charCodeAt(0);
+  if (c >= 0xAC00 && c <= 0xD7A3) return ((c - 0xAC00) % 28) ? a : b;
+  return /[013678lmnr]$/i.test(ch) ? a : b;
+}
+
+async function makeEssay() {
+  const b = bookById(S.bookId), hls = hlsOf(b.id);
+  const style = Settings.get('style', 'review'), thought = ($('#essayThought')?.value || '').trim();
+  b.essayThought = thought;
+  const key = Settings.get('apiKey', '');
+  let text = '';
+  if (key) {
+    const busy = showBusy('문장을 잇는 중이에요', `형광펜 문장 ${hls.length}개로 ${STYLES[style]}을(를) 쓰고 있어요`);
+    let p = 5; const tick = setInterval(() => busy.set(p = Math.min(92, p + (95 - p) * 0.06)), 400);
+    try { text = await essayAI(b, hls, style, thought, key); }
+    catch (e) { console.error(e); toast('AI 연결에 실패해서 기본 연결 모드로 만들었어요'); text = essayLocal(b, hls, style, thought); }
+    finally { clearInterval(tick); busy.close(); }
+  } else text = essayLocal(b, hls, style, thought);
+  b.essay = { text, style, updatedAt: Date.now() };
+  await DB.put('books', b); S.tab = 'essay'; render();
+  setTimeout(() => $('.essay-box')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+}
+
+async function essayAI(b, hls, style, thought, key) {
+  const guide = {
+    review: '독후감 형식(책을 읽게 된 계기나 첫인상 → 인상 깊은 문장과 그에 대한 생각 → 책이 남긴 의미)으로',
+    essay: '한 가지 주제를 중심으로 흐르는 개인 에세이 형식으로',
+    summary: '책의 핵심 내용을 정리하는 요약 글 형식으로(소제목 없이 문단으로)',
+    letter: '작가에게 보내는 진심 어린 편지 형식으로'
+  }[style];
+  const list = hls.map((h, i) => `${i + 1}. "${h.text}"${h.memo ? `\n   (독자 메모: ${h.memo})` : ''}`).join('\n');
+  const prompt = `다음은 독자가 『${b.title}』${b.author ? `(${b.author})` : ''}${josa(b.title, '을', '를')} 읽으며 형광펜으로 표시한 문장들입니다(책에 나온 순서).
+
+${list}
+${thought ? `\n독자의 한 줄 생각: ${thought}\n` : ''}
+이 문장들을 자연스럽게 연결해 ${guide} 한국어 글 한 편을 써 주세요.
+- 형광펜 문장은 큰따옴표(" ")로 원문을 살려 인용하고, 모든 문장을 빠짐없이 쓰되 흐름에 맞게 이어 주세요.
+- 문장과 문장 사이에는 독자의 시선에서 생각·감정·연결 고리를 넣어 하나의 이야기로 흐르게 해 주세요.
+- 사진 글자 인식(OCR) 과정에서 생긴 듯한 오타나 띄어쓰기 오류는 문맥에 맞게 바로잡아 인용해 주세요.
+- 첫 줄에는 글 제목만 쓰고, 한 줄 띄운 뒤 본문을 써 주세요. 마크다운 기호(#, *, - 등)는 쓰지 마세요.
+- 분량은 문장 수에 맞게 800~1800자 정도로 해 주세요.`;
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: Settings.get('model', 'claude-sonnet-5-5'), max_tokens: 3000, messages: [{ role: 'user', content: prompt }] })
+  });
+  if (!r.ok) throw new Error('API ' + r.status + ' ' + (await r.text()).slice(0, 200));
+  const j = await r.json();
+  return j.content.filter(c => c.type === 'text').map(c => c.text).join('\n').trim();
+}
+
+function essayLocal(b, hls, style, thought) {
+  const t = b.title || '이 책', T = `『${t}』`, au = b.author ? `${b.author}의 ` : '';
+  const n = hls.length, Q = h => `“${h.text.replace(/^["“”']+|["“”']+$/g, '')}”`;
+  const pick = (arr, i) => arr[i % arr.length];
+  const mids = ['이어서 책은 이렇게 말한다.', '그 생각은 다음 문장으로 이어졌다.', '조금 더 읽어 나가자 이런 문장을 만났다.', '그리고 다시, 이 문장 앞에서 걸음을 멈췄다.', '책장을 넘기던 손을 붙잡은 문장도 있었다.', '또 하나 마음에 남은 문장이 있다.', '이 대목에서는 한참을 머물렀다.'];
+  const memoLead = ['이 문장을 읽으며 나는 이렇게 생각했다.', '여기에 내 생각을 덧붙이자면,', '이 부분에서 떠오른 생각은 이렇다.'];
+  const tieUp = ['앞의 문장과 겹쳐 읽으니 의미가 더 선명해졌다.', '짧지만 오래 곱씹게 되는 문장이다.', '앞에서 본 생각이 조금 더 깊어지는 순간이었다.', '이 문장이 책 전체를 꿰는 실처럼 느껴졌다.'];
+  const intro = {
+    review: `${au}${T}${josa(T, '을', '를')} 읽으며 형광펜을 칠한 문장이 ${n}개 모였다. 하나씩 따로 읽을 때와 달리, 차례대로 이어 놓고 보니 이 책이 내게 남긴 생각의 길이 보인다.`,
+    essay: `어떤 책은 줄거리보다 문장으로 기억된다. ${T}${josa(T, '이', '가')} 내게 그랬다. 읽는 동안 형광펜이 멈춘 자리들을 따라가 본다.`,
+    summary: `${au}${T}에서 표시해 둔 핵심 문장 ${n}개를 책의 흐름에 따라 정리한다.`,
+    letter: `${b.author ? b.author + ' 작가님께' : T + '을 쓴 작가님께'}\n\n${T}${josa(T, '을', '를')} 읽으며 형광펜으로 표시한 문장들을 모아 이 편지를 씁니다.`
+  }[style];
+  const parts = [intro];
+  hls.forEach((h, i) => {
+    let lead;
+    if (style === 'summary') lead = `${i + 1}. ${Q(h)}`;
+    else if (i === 0) lead = (style === 'letter' ? '가장 먼저 마음에 닿은 문장은 이것이었습니다.' : '가장 먼저 눈길을 붙잡은 문장은 이것이었다.') + `\n${Q(h)}`;
+    else if (i === n - 1) lead = (style === 'letter' ? '그리고 마지막으로 오래 간직하고 싶은 문장입니다.' : '마지막으로 오래 기억하고 싶은 문장은 이것이다.') + `\n${Q(h)}`;
+    else lead = pick(mids, i - 1) + `\n${Q(h)}`;
+    let tail = '';
+    if (h.memo) tail = style === 'summary' ? `\n   → ${h.memo}` : ` ${pick(memoLead, i)} ${h.memo}`;
+    else if (style !== 'summary' && i % 2 === 1) tail = ' ' + pick(tieUp, i);
+    parts.push(lead + tail);
+  });
+  const outro = {
+    review: `이렇게 ${n}개의 문장을 이어 읽고 나니, ${T}${josa(T, '은', '는')} 단지 읽고 덮는 책이 아니라 곱씹을수록 새로운 생각을 건네는 책이라는 걸 알게 되었다.${thought ? ' ' + thought : ''}`,
+    essay: `형광펜 자국을 따라 다시 걸어 보니, 결국 이 문장들은 하나의 이야기를 하고 있었다.${thought ? ' ' + thought : ''} 다음에 이 책을 다시 펼칠 때, 나는 또 어떤 문장에 형광펜을 긋게 될까.`,
+    summary: thought ? `정리하며 든 생각: ${thought}` : `위 문장들이 ${T}의 흐름을 이루는 핵심이다.`,
+    letter: `${thought ? thought + ' ' : ''}좋은 문장을 건네주셔서 고맙습니다.\n\n한 독자 드림`
+  }[style];
+  parts.push(outro);
+  const title = { review: `${T}${josa(T, '을', '를')} 읽고`, essay: `형광펜이 멈춘 자리 — ${T}`, summary: `${T} 핵심 문장 정리`, letter: `${T} 작가님께 보내는 편지` }[style];
+  return title + '\n\n' + parts.join('\n\n');
+}
+
+/* =========================================================
+   SETTINGS / BACKUP
+   ========================================================= */
+function showSettings() {
+  const sens = Settings.get('sens', 0.5);
+  openModal(`
+    <h3>⚙️ 설정</h3>
+    <label class="field"><span>형광펜 감지 민감도 <b id="sensV">${Math.round(sens * 100)}</b></span>
+      <input type="range" id="sens" min="0" max="1" step="0.05" value="${sens}" style="padding:0;border:0;background:none;accent-color:var(--ink)">
+      <div class="small" style="display:flex;justify-content:space-between"><span>둔감 (누런 종이)</span><span>민감 (연한 형광펜)</span></div></label>
+    <label class="field"><span>Claude API 키 (선택 · AI 글쓰기용)</span><input id="apiKey" type="password" placeholder="sk-ant-..." value="${esc(Settings.get('apiKey', ''))}" autocomplete="off"></label>
+    <label class="field"><span>AI 모델</span><input id="model" value="${esc(Settings.get('model', 'claude-sonnet-5-5'))}"></label>
+    <div class="small" style="margin:-6px 0 18px;line-height:1.6">키는 이 기기 브라우저에만 저장되고, 글을 만들 때 Anthropic으로만 전송돼요. 키가 없으면 기본 연결 모드로 글을 만들어요.</div>
+    <div class="field"><span>백업</span><div class="row">
+      <button class="btn" style="flex:1" id="exp">📦 내보내기</button>
+      <label class="btn" style="flex:1;cursor:pointer">📥 불러오기<input type="file" accept="application/json" id="imp" hidden></label></div>
+      <div class="small" style="margin-top:6px">모든 기록은 이 기기 안에만 저장돼요. 기기를 바꿀 땐 내보내기 파일을 옮겨 주세요.</div></div>
+    <button class="btn pri block" id="setSave">완료</button>`);
+  $('#sens').oninput = e => $('#sensV').textContent = Math.round(e.target.value * 100);
+  $('#setSave').onclick = () => {
+    Settings.set('sens', +$('#sens').value); Settings.set('apiKey', $('#apiKey').value.trim()); Settings.set('model', $('#model').value.trim() || 'claude-sonnet-5-5');
+    closeLayer(); render(); toast('설정을 저장했어요');
+  };
+  $('#exp').onclick = () => {
+    const blob = new Blob([JSON.stringify({ app: 'highlighter-library', v: 1, books: S.books, pages: S.pages })], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `형광펜서재-백업-${fmtDate(Date.now())}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  $('#imp').onchange = async e => {
+    try {
+      const j = JSON.parse(await e.target.files[0].text());
+      for (const b of j.books || []) await DB.put('books', b);
+      for (const p of j.pages || []) await DB.put('pages', p);
+      await load(); closeLayer(); render(); toast(`책 ${j.books?.length || 0}권을 불러왔어요`);
+    } catch { toast('백업 파일을 읽을 수 없어요'); }
+  };
+}
+
+/* =========================================================
+   INIT
+   ========================================================= */
+$('#camOpen').onclick = () => openCamera(S.view === 'book' ? 'page' : (S.books.length ? 'page' : 'cover'), S.view === 'book' ? S.bookId : null);
+$('#camClose').onclick = closeCamera;
+$('#shutter').onclick = onShutter;
+$('#camFile').onchange = e => { onFile(e.target.files[0]); e.target.value = ''; };
+$('#camFlip').onclick = () => { Cam.facing = Cam.facing === 'environment' ? 'user' : 'environment'; startStream(); };
+$('#camBook').onchange = e => Cam.bookId = e.target.value;
+$$('.cam-modes button').forEach(b => b.onclick = () => {
+  if (b.dataset.mode === 'page' && !S.books.length) return toast('먼저 책 표지를 찍어 책을 등록해 주세요');
+  Cam.mode = b.dataset.mode; renderCamUI();
+});
+$$('.dock-tab').forEach(b => b.onclick = () => { S.view = b.dataset.go; render(); scrollTo(0, 0); });
+addEventListener('resize', () => { if (!$('#cam').classList.contains('hidden')) placeFrame(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && Cam.stream) stopStream(); else if (!document.hidden && !$('#cam').classList.contains('hidden')) startStream(); });
+
+(async () => {
+  try { await DB.open(); await load(); } catch (e) { console.error(e); toast('저장소를 열 수 없어요 (사생활 보호 모드인지 확인해 주세요)'); }
+  render();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
